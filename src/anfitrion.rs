@@ -9,7 +9,7 @@ use std::fmt::Write;
 use std::os::unix::fs::DirBuilderExt;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitCode};
+use std::process::{Command, ExitCode};
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::time::{Duration, Instant};
 
@@ -95,27 +95,13 @@ fn una_vez() -> Result<bool, String> {
         match SENAL.load(Ordering::Relaxed) {
             0 => std::thread::sleep(Duration::from_millis(15)),
             s => {
-                // La pantalla ya no dibuja. Con un cuadro todavía en camino, NVIDIA tarda 3 segundos en soltar el monitor.
-                std::thread::sleep(Duration::from_millis(80));
-                cerrar(&mut hyprland);
+                // De golpe: si Hyprland apaga los monitores por su cuenta, NVIDIA puede tardar 3 segundos en soltarlos.
+                let _ = hyprland.kill();
+                let _ = hyprland.wait();
                 return if s == libc::SIGUSR1 { Ok(true) } else { Err("la pantalla no se pudo mostrar".into()) };
             }
         }
     }
-}
-
-fn cerrar(p: &mut Child) {
-    // SAFETY: el proceso es nuestro y no se ha recogido todavía.
-    unsafe { libc::kill(p.id() as i32, libc::SIGTERM) };
-    let inicio = Instant::now();
-    while inicio.elapsed() < Duration::from_millis(3500) {
-        if !matches!(p.try_wait(), Ok(None)) {
-            return;
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    let _ = p.kill();
-    let _ = p.wait();
 }
 
 /// El inicio de sesión de texto que trae greetd.
