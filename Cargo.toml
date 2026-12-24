@@ -1,0 +1,16 @@
+[package]
+name = "umbral"
+version = "0.1.0"
+edition = "2024"
+description = "Pantalla de inicio de sesión para greetd, con el aspecto de candado"
+license = "MIT"
+
+[dependencies]
+candado = { path = "../candado" }
+libc = "0.2"
+serde_json = "1"
+sha1_smol = "1"
+zeroize = { version = "1", features = ["std"] }
+
+[profile.release]
+incremental = true

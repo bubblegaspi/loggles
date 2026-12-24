@@ -1,0 +1,13 @@
+# Lo usa umbral.service; /etc/greetd/config.toml no se toca.
+[terminal]
+vt = 1
+
+[general]
+# El entorno lo pone umbral, igual que lo hacía GDM.
+source_profile = false
+service = "umbral"
+
+[default_session]
+command = "systemd-cat -t umbral /usr/local/lib/umbral/umbral"
+user = "greeter"
+service = "umbral-greeter"

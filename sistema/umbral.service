@@ -1,0 +1,21 @@
+[Unit]
+Description=Pantalla de inicio de sesión (umbral)
+After=systemd-user-sessions.service plymouth-quit-wait.service getty@tty1.service
+Conflicts=getty@tty1.service gdm.service
+# Si greetd no arranca ni a la quinta, que quede GDM.
+OnFailure=gdm.service
+StartLimitIntervalSec=30
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/greetd --config /etc/umbral/greetd.toml
+IgnoreSIGPIPE=no
+SendSIGHUP=yes
+TimeoutStopSec=30s
+KeyringMode=shared
+Restart=always
+RestartSec=1
+
+[Install]
+Alias=display-manager.service

@@ -1,0 +1,12 @@
+#%PAM-1.0
+# La cuenta que muestra la pantalla. No tiene contraseña y solo greetd usa este servicio.
+
+auth       required                    pam_permit.so
+account    required                    pam_permit.so
+password   required                    pam_deny.so
+
+session    optional                    pam_loginuid.so
+session    optional                    pam_keyinit.so       force revoke
+session    required                    pam_permit.so
+-session   optional                    pam_systemd.so
+session    required                    pam_env.so

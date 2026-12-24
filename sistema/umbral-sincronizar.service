@@ -1,0 +1,11 @@
+[Unit]
+Description=Copia el tema a la pantalla de inicio
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# Un cambio de tema escribe varios archivos seguidos: se espera a que terminen.
+ExecStartPre=/usr/bin/sleep 2
+ExecStart=/usr/local/lib/umbral/umbral sincronizar
+UMask=0027
+Nice=10
