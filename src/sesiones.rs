@@ -115,6 +115,10 @@ fn partir(orden: &str) -> Vec<String> {
     partes
 }
 
+pub fn hay_registro() -> bool {
+    existe("systemd-cat") && Path::new("/run/systemd/journal/stdout").exists()
+}
+
 fn existe(programa: &str) -> bool {
     if programa.contains('/') {
         return Path::new(programa).is_file();
@@ -194,7 +198,7 @@ pub fn empezar(programa: &[String]) -> ExitCode {
     let etiqueta = Path::new(primero).file_name().map_or_else(|| "sesion".into(), |n| n.to_string_lossy().into_owned());
     let mut orden = Command::new(primero);
     orden.args(&programa[1..]);
-    if existe("systemd-cat") && Path::new("/run/systemd/journal/stdout").exists() {
+    if hay_registro() {
         orden = Command::new("systemd-cat");
         orden.arg("-t").arg(etiqueta).arg("--").args(programa);
     }

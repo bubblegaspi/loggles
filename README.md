@@ -20,6 +20,6 @@ Con las flechas arriba y abajo se cambia de sesión, y con el tabulador, de usua
 - `sistema/`: PAM (como el de GDM, para que se abra el llavero), greetd y systemd. No se modifica ningún archivo de otros paquetes.
 - La sesión recibe el entorno de `systemd --user`, como con GDM; `~/.profile` no se lee.
 
-Si algo va mal: Ctrl+Alt+F3, entrar en la consola y `sudo ./instalar.sh desactivar`. El registro está en `journalctl -b -t umbral -u umbral`.
+Si algo va mal: Ctrl+Alt+F3, entrar en la consola y `sudo ./instalar.sh desactivar`. El registro está en `journalctl -b -t umbral + _SYSTEMD_UNIT=umbral.service`.
 
 Pruebas: `cargo test` y `pruebas/greetd.sh`, que usa el greetd de verdad y los archivos de `sistema/` en un espacio de usuarios aparte. `UMBRAL_CARPETA` cambia de sitio `/var/lib/umbral`.

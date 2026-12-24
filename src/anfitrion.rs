@@ -3,7 +3,7 @@
 //! Aquí no puede haber callejones sin salida: si Hyprland o la pantalla fallan varias veces, queda el inicio
 //! de sesión de texto de greetd.
 
-use crate::sesiones::{carpeta, sesiones};
+use crate::sesiones::{carpeta, hay_registro, sesiones};
 use crate::sincronizar::{Monitor, leer_pantallas};
 use std::fmt::Write;
 use std::os::unix::fs::DirBuilderExt;
@@ -42,6 +42,10 @@ pub fn recibir() -> ExitCode {
         std::env::set_var(ANFITRION, std::process::id().to_string());
         // La casa es una copia de lo que hace falta de la del usuario (ver `sincronizar`), que aquí no se puede leer.
         std::env::set_var("HOME", carpeta().join("casa"));
+        // greetd no lo pone, y sin él Hyprland no encuentra sus propios programas y lo avisa en pantalla.
+        if std::env::var_os("PATH").is_none() {
+            std::env::set_var("PATH", "/usr/local/bin:/usr/bin");
+        }
         std::env::set_var("__GL_SHADER_DISK_CACHE_PATH", carpeta().join("memoria"));
         if std::env::var_os("XDG_RUNTIME_DIR").is_none_or(|d| !Path::new(&d).is_dir()) {
             let propia = PathBuf::from(format!("/tmp/umbral-{}", libc::getuid()));
@@ -70,9 +74,11 @@ fn una_vez() -> Result<bool, String> {
     let yo = std::env::current_exe().map_err(|e| e.to_string())?;
     let config = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").unwrap_or_default()).join("umbral.lua");
     std::fs::write(&config, configurar(&leer_pantallas())).map_err(|e| format!("{}: {e}", config.display()))?;
+    // Hyprland descarta lo que escriben los programas que lanza.
+    let registro = if hay_registro() { "systemd-cat -t umbral " } else { "" };
     let mut orden = Command::new("Hyprland");
     // Con `--locked-cmd` nace bloqueado: no hay ningún momento en que se vea un escritorio.
-    orden.arg("--config").arg(&config).arg("--locked-cmd").arg(format!("'{}' --vigilar", yo.display()));
+    orden.arg("--config").arg(&config).arg("--locked-cmd").arg(format!("{registro}'{}' --vigilar", yo.display()));
     // SAFETY: prctl se puede llamar entre fork y exec.
     unsafe {
         orden.pre_exec(|| {
@@ -89,6 +95,8 @@ fn una_vez() -> Result<bool, String> {
         match SENAL.load(Ordering::Relaxed) {
             0 => std::thread::sleep(Duration::from_millis(15)),
             s => {
+                // La pantalla ya no dibuja. Con un cuadro todavía en camino, NVIDIA tarda 3 segundos en soltar el monitor.
+                std::thread::sleep(Duration::from_millis(80));
                 cerrar(&mut hyprland);
                 return if s == libc::SIGUSR1 { Ok(true) } else { Err("la pantalla no se pudo mostrar".into()) };
             }
@@ -100,7 +108,7 @@ fn cerrar(p: &mut Child) {
     // SAFETY: el proceso es nuestro y no se ha recogido todavía.
     unsafe { libc::kill(p.id() as i32, libc::SIGTERM) };
     let inicio = Instant::now();
-    while inicio.elapsed() < Duration::from_secs(2) {
+    while inicio.elapsed() < Duration::from_millis(3500) {
         if !matches!(p.try_wait(), Ok(None)) {
             return;
         }
@@ -157,7 +165,7 @@ fn configurar(p: &(Vec<Monitor>, String)) -> String {
     let _ = writeln!(
         t,
         "hl.config({{ animations = {{ enabled = false }}, input = {{ {} }},
-    misc = {{ disable_hyprland_logo = true, disable_splash_rendering = true, disable_watchdog_warning = true, background_color = \"rgb(000000)\", allow_session_lock_restore = true }},
+    misc = {{ disable_hyprland_logo = true, disable_splash_rendering = true, disable_watchdog_warning = true, disable_hyprland_guiutils_check = true, background_color = \"rgb(000000)\", allow_session_lock_restore = true }},
     ecosystem = {{ no_update_news = true, no_donation_nag = true }} }})",
         p.1
     );
