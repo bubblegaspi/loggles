@@ -1,0 +1,13 @@
+[Unit]
+Description=Trae a la memoria lo que usará el escritorio, antes de entrar
+
+[Service]
+Type=exec
+# Primero la pantalla de inicio, que también se está abriendo.
+ExecStartPre=/usr/bin/sleep 1
+ExecStart=/usr/local/lib/umbral/umbral precargar
+UMask=0077
+Nice=10
+
+[Install]
+WantedBy=default.target

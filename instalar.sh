@@ -36,6 +36,8 @@ desactivar)
     install -Dm644 sistema/umbral.service /etc/systemd/system/umbral.service
     for u in path service; do install -Dm644 sistema/umbral-sincronizar.$u /etc/systemd/user/umbral-sincronizar.$u; done
 
+    install -Dm644 sistema/umbral-precarga.service /etc/systemd/user/umbral-precarga.service
+
     # `casa` la escribe la persona y la lee la pantalla, y nadie más: ahí van sus fondos.
     install -d -m755 /var/lib/umbral
     install -d -o "$persona" -g greeter -m2750 /var/lib/umbral/casa
@@ -51,6 +53,9 @@ desactivar)
     suyo daemon-reload
     suyo enable --now umbral-sincronizar.path
     suyo start umbral-sincronizar.service
+    # Ahora solo apunta lo que está abierto; empieza a leerlo en el próximo arranque.
+    suyo enable umbral-precarga.service
+    suyo restart umbral-precarga.service
     if systemctl is-enabled --quiet umbral.service; then
         echo "Actualizada. Se verá la próxima vez que salga la pantalla de inicio."
     else

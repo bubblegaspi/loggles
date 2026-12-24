@@ -10,6 +10,7 @@ sudo ./instalar.sh desactivar  vuelve a GDM desde el próximo arranque
 
 umbral probar [segundos]       la muestra sobre la sesión abierta (cualquier contraseña vale)
 umbral sincronizar             copia ahora el tema; normalmente lo hace solo umbral-sincronizar.path
+umbral precargar               lo usa umbral-precarga.service: trae a la memoria lo que abre el escritorio
 ```
 
 Con las flechas arriba y abajo se cambia de sesión, y con el tabulador, de usuario si hay varios. Recuerda lo último que eligió cada uno.
@@ -17,6 +18,7 @@ Con las flechas arriba y abajo se cambia de sesión, y con el tabulador, de usua
 - `src/anfitrion.rs`: lo que lanza greetd. Levanta Hyprland ya bloqueado con la pantalla dentro y lo cierra al entrar. Si falla tres veces seguidas queda el inicio de sesión de texto (`agreety`); si no arranca ni greetd, `umbral.service` levanta GDM.
 - `src/greetd.rs`: el protocolo de greetd. `src/sesiones.rs`: usuarios, sesiones instaladas y memoria.
 - `src/sincronizar.rs`: la cuenta `greeter` no puede leer la casa del usuario, así que lo necesario se copia a `/var/lib/umbral/casa`.
+- `src/precarga.rs`: al encender lee del disco lo que el escritorio usó la última vez (`~/.cache/umbral/precarga`) mientras se escribe la contraseña; 25 segundos después de entrar vuelve a apuntarlo. Necesita `loginctl enable-linger` para empezar antes de entrar. Se quita con `systemctl --user disable umbral-precarga`.
 - `sistema/`: PAM (como el de GDM, para que se abra el llavero), greetd y systemd. No se modifica ningún archivo de otros paquetes.
 - La sesión recibe el entorno de `systemd --user`, como con GDM; `~/.profile` no se lee.
 

@@ -3,6 +3,7 @@
 
 mod anfitrion;
 mod greetd;
+mod precarga;
 mod sesiones;
 mod sincronizar;
 
@@ -24,13 +25,8 @@ fn main() -> ExitCode {
     let argumentos: Vec<String> = std::env::args().skip(1).collect();
     match argumentos.first().map(String::as_str) {
         None if std::env::var_os("GREETD_SOCK").is_some() => anfitrion::recibir(),
-        Some("sincronizar") => match sincronizar::todo() {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("umbral: {e}");
-                ExitCode::FAILURE
-            }
-        },
+        Some("sincronizar") => contar(sincronizar::todo()),
+        Some("precargar") => contar(precarga::todo()),
         Some("probar") => {
             let segundos = argumentos.get(1).map_or(Some(10.0), |s| s.parse().ok()).filter(|s| (0.1..600.0).contains(s));
             let Some(segundos) = segundos else { return ayuda() };
@@ -51,6 +47,12 @@ fn main() -> ExitCode {
         Some("--sesion") => sesiones::empezar(&argumentos[1..]),
         _ => ayuda(),
     }
+}
+
+fn contar(r: Result<(), String>) -> ExitCode {
+    let Err(e) = r else { return ExitCode::SUCCESS };
+    eprintln!("umbral: {e}");
+    ExitCode::FAILURE
 }
 
 fn ayuda() -> ExitCode {
