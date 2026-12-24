@@ -1,10 +1,11 @@
 #!/usr/bin/env -S python3 -I
 """Mide en los monitores de verdad cuánto tarda Hyprland en abrirse y cerrarse, con varios ajustes.
 
-Se ejecuta desde una consola de texto (Ctrl+Alt+F3), no desde el escritorio. Dura unos dos minutos.
+Se ejecuta desde una consola de texto (Ctrl+Alt+F3), no desde el escritorio. Dura unos tres minutos.
+El parón de NVIDIA sale al azar, así que cada ajuste se prueba ocho veces.
 Abre y cierra un Hyprland propio, vacío y aparte; no toca la sesión que ya está abierta.
 """
-import glob, os, shutil, signal, socket, subprocess, sys, tempfile, time
+import glob, os, random, shutil, signal, socket, subprocess, sys, tempfile, time
 
 SALIDA = os.path.expanduser("~/.cache/umbral-medida.txt")
 USADOS = [("DP-3", "1920x1080@240.00", "0x0"), ("DP-1", "1920x1080@143.98", "1920x0")]
@@ -13,10 +14,8 @@ NORMAL = [(n, "preferred", p) for n, _, p in USADOS]
 PRUEBAS = {
     "como ahora": (USADOS, "", {}, signal.SIGTERM),
     "cierre brusco": (USADOS, "", {}, signal.SIGKILL),
-    "sin gestión de color": (USADOS, "render = { cm_enabled = false },", {}, signal.SIGTERM),
-    "cursor por software": (USADOS, "cursor = { no_hardware_cursors = 1 },", {}, signal.SIGTERM),
-    "sin modo atómico": (USADOS, "", {"AQ_NO_ATOMIC": "1"}, signal.SIGTERM),
-    "a 60 Hz": (NORMAL, "", {}, signal.SIGTERM),
+    "cursor por software": (USADOS, "cursor = { no_hardware_cursors = 1 },", {}, signal.SIGKILL),
+    "a 60 Hz": (NORMAL, "", {}, signal.SIGKILL),
 }
 
 
@@ -52,7 +51,7 @@ def prueba(nombre):
         reloj, t0 = time.time(), time.monotonic()
         p = subprocess.Popen(["Hyprland", "--config", config], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            # Listo = la última vez que tardó en contestar; se da por estable tras 2 s respondiendo al momento.
+            # Listo = la última vez que tardó en contestar; se da por estable tras 1,2 s respondiendo al momento (los parones van seguidos).
             listo = None
             while time.monotonic() - t0 < 15 and p.poll() is None:
                 a = time.monotonic()
@@ -63,7 +62,7 @@ def prueba(nombre):
                 b = time.monotonic()
                 if not contesta or b - a > 0.15 or listo is None:
                     listo = b if contesta else None
-                elif b - listo > 2:
+                elif b - listo > 1.2:
                     break
                 time.sleep(0.02)
             if p.poll() is not None:
@@ -92,17 +91,18 @@ def prueba(nombre):
 def main():
     if os.environ.get("WAYLAND_DISPLAY") and "--ensayo" not in sys.argv:
         sys.exit("Esto se ejecuta desde una consola de texto: Ctrl+Alt+F3")
-    nombres = list(PRUEBAS)
-    if "--ensayo" in sys.argv:
-        nombres = nombres[:2]
-    # La segunda vuelta va al revés, para que el orden no favorezca a ninguna.
+    nombres, vueltas = list(PRUEBAS), 1 if "--ensayo" in sys.argv else 8
+    # En cada vuelta cambia el orden, para que no favorezca a ninguna.
+    azar = random.Random(7)
     with open(SALIDA, "w") as f:
-        for n in nombres + nombres[::-1]:
-            linea = prueba(n)
-            print(linea, flush=True)
-            f.write(linea + "\n")
-            f.flush()
-            os.fsync(f.fileno())
+        for v in range(vueltas):
+            azar.shuffle(nombres)
+            for n in nombres:
+                linea = prueba(n)
+                print(f"{v + 1}/{vueltas} {linea}", flush=True)
+                f.write(linea + "\n")
+                f.flush()
+                os.fsync(f.fileno())
     print("\nListo. Vuelve al escritorio con Ctrl+Alt+F1.")
 
 
