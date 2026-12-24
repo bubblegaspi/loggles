@@ -44,17 +44,28 @@ pub fn todo() -> Result<(), String> {
         let falta = ASENTARSE.saturating_sub(entrada.elapsed().unwrap_or_default());
         std::thread::sleep(falta.min(ASENTARSE / 5));
         juntar(&mut lista, apuntar(entrada + ASENTARSE).map_err(|e| e.to_string())?);
+        // Cada vez, por si se apaga antes de terminar; pero sin perder la lista anterior por una a medias.
+        if falta.is_zero() || !archivo.exists() {
+            guardar(&archivo, &lista)?;
+        } else {
+            let mut suma = entender(&fs::read_to_string(&archivo).unwrap_or_default());
+            juntar(&mut suma, lista.clone());
+            guardar(&archivo, &suma)?;
+        }
         if falta.is_zero() {
-            break;
+            return Ok(());
         }
     }
+}
+
+fn guardar(archivo: &Path, lista: &Lista) -> Result<(), String> {
     if lista.is_empty() {
         return Err("no se pudo ver qué usa la sesión".into());
     }
     let temporal = archivo.with_extension("tmp");
     fs::create_dir_all(archivo.parent().unwrap_or(Path::new("/")))
-        .and_then(|()| fs::write(&temporal, escribir(&lista)))
-        .and_then(|()| fs::rename(&temporal, &archivo))
+        .and_then(|()| fs::write(&temporal, escribir(lista)))
+        .and_then(|()| fs::rename(&temporal, archivo))
         .map_err(|e| format!("{}: {e}", archivo.display()))
 }
 
