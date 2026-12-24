@@ -53,9 +53,8 @@ desactivar)
     suyo daemon-reload
     suyo enable --now umbral-sincronizar.path
     suyo start umbral-sincronizar.service
-    # Ahora solo apunta lo que está abierto; empieza a leerlo en el próximo arranque.
+    # Sin empezarlo ahora: apuntaría a mitad de la sesión y perdería lo que ya se cerró.
     suyo enable umbral-precarga.service
-    suyo restart umbral-precarga.service
     if systemctl is-enabled --quiet umbral.service; then
         echo "Actualizada. Se verá la próxima vez que salga la pantalla de inicio."
     else
