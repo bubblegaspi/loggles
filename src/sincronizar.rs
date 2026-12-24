@@ -1,9 +1,9 @@
-//! Copia a `/var/lib/umbral/casa` lo que la pantalla necesita del usuario: la cuenta que la muestra no puede
-//! leer su carpeta. Allí queda con la misma forma que en la casa, así que candado lo lee sin saber nada.
+//! Copia a `/var/lib/loggles/casa` lo que la pantalla necesita del usuario: la cuenta que la muestra no puede
+//! leer su carpeta. Allí queda con la misma forma que en la casa, así que lockles lo lee sin saber nada.
 
 use crate::sesiones::carpeta;
-use candado::opciones::Opciones;
-use candado::tema::{self, Fondos, casa};
+use lockles::opciones::Opciones;
+use lockles::tema::{self, Fondos, casa};
 use std::io::{Error, ErrorKind};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -46,11 +46,11 @@ pub fn todo() -> Result<(), String> {
         escribir(&destino.join("pantallas"), &p).map_err(falla("monitores"))?;
     }
 
-    // Lo demás ya es de candado: guarda las opciones y prepara los fondos, pero en la otra casa.
+    // Lo demás ya es de lockles: guarda las opciones y prepara los fondos, pero en la otra casa.
     // SAFETY: todavía hay un solo hilo.
     unsafe { std::env::set_var("HOME", &destino) };
     opciones.guardar().map_err(falla("opciones"))?;
-    let listos = candado::preparar() == ExitCode::SUCCESS;
+    let listos = lockles::preparar() == ExitCode::SUCCESS;
     copias.limpiar();
     if listos { Ok(()) } else { Err("algún fondo no se pudo preparar".into()) }
 }
@@ -60,7 +60,7 @@ fn lista_de(copias: &mut Copias, cual: &str, lista: Fondos) -> String {
     for (monitor, ruta) in lista {
         match copias.traer(&ruta) {
             Ok(copia) => texto += &format!("${cual}_{monitor} = {}\n", copia.display().to_string().replace('#', "##")),
-            Err(e) => eprintln!("umbral: {}: {e}", ruta.display()),
+            Err(e) => eprintln!("loggles: {}: {e}", ruta.display()),
         }
     }
     texto

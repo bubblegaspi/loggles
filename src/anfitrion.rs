@@ -13,7 +13,7 @@ use std::process::{Command, ExitCode};
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::time::{Duration, Instant};
 
-const ANFITRION: &str = "UMBRAL_ANFITRION";
+const ANFITRION: &str = "LOGGLES_ANFITRION";
 const INTENTOS: u32 = 3;
 /// Si duró más que esto, la caída no fue al arrancar y se vuelve a contar.
 const ARRANQUE: Duration = Duration::from_secs(20);
@@ -48,7 +48,7 @@ pub fn recibir() -> ExitCode {
         }
         std::env::set_var("__GL_SHADER_DISK_CACHE_PATH", carpeta().join("memoria"));
         if std::env::var_os("XDG_RUNTIME_DIR").is_none_or(|d| !Path::new(&d).is_dir()) {
-            let propia = PathBuf::from(format!("/tmp/umbral-{}", libc::getuid()));
+            let propia = PathBuf::from(format!("/tmp/loggles-{}", libc::getuid()));
             let _ = std::fs::DirBuilder::new().mode(0o700).create(&propia);
             std::env::set_var("XDG_RUNTIME_DIR", propia);
         }
@@ -60,7 +60,7 @@ pub fn recibir() -> ExitCode {
         match una_vez() {
             Ok(true) => return ExitCode::SUCCESS,
             Ok(false) => {}
-            Err(e) => eprintln!("umbral: {e}"),
+            Err(e) => eprintln!("loggles: {e}"),
         }
         fallos = if inicio.elapsed() < ARRANQUE { fallos + 1 } else { 1 };
         std::thread::sleep(Duration::from_millis(500));
@@ -72,10 +72,10 @@ pub fn recibir() -> ExitCode {
 fn una_vez() -> Result<bool, String> {
     SENAL.store(0, Ordering::Relaxed);
     let yo = std::env::current_exe().map_err(|e| e.to_string())?;
-    let config = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").unwrap_or_default()).join("umbral.lua");
+    let config = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").unwrap_or_default()).join("loggles.lua");
     std::fs::write(&config, configurar(&leer_pantallas(), &std::fs::read_to_string("/proc/cmdline").unwrap_or_default())).map_err(|e| format!("{}: {e}", config.display()))?;
     // Hyprland descarta lo que escriben los programas que lanza.
-    let registro = if hay_registro() { "systemd-cat -t umbral " } else { "" };
+    let registro = if hay_registro() { "systemd-cat -t loggles " } else { "" };
     let mut orden = Command::new("Hyprland");
     // Con `--locked-cmd` nace bloqueado: no hay ningún momento en que se vea un escritorio.
     orden.arg("--config").arg(&config).arg("--locked-cmd").arg(format!("{registro}'{}' --vigilar", yo.display()));
@@ -106,7 +106,7 @@ fn una_vez() -> Result<bool, String> {
 
 /// El inicio de sesión de texto que trae greetd.
 fn de_texto() -> ExitCode {
-    eprintln!("umbral: no se pudo mostrar la pantalla; queda el inicio de sesión de texto");
+    eprintln!("loggles: no se pudo mostrar la pantalla; queda el inicio de sesión de texto");
     let todas = sesiones();
     let sesion = todas.iter().find(|s| s.id == "hyprland").or(todas.first());
     let orden = sesion.map_or_else(|| "/bin/sh".into(), |s| s.orden().iter().map(|p| format!("'{p}'")).collect::<Vec<_>>().join(" "));
@@ -117,7 +117,7 @@ fn de_texto() -> ExitCode {
     {
         texto.stdin(consola).stdout(a).stderr(b);
     }
-    eprintln!("umbral: agreety: {}", texto.arg("--cmd").arg(orden).exec());
+    eprintln!("loggles: agreety: {}", texto.arg("--cmd").arg(orden).exec());
     ExitCode::FAILURE
 }
 

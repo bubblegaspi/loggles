@@ -8,16 +8,16 @@ set -euo pipefail
 export LC_ALL=C
 [ "$(id -u)" = 0 ] || { echo "Hace falta sudo."; exit 1; }
 raiz=${RAIZ_BOOT:-$(bootctl --print-boot-path)}/loader/entries
-prueba=$raiz/umbral-prueba-hz.conf
+prueba=$raiz/loggles-prueba-hz.conf
 if [ "${1:-}" = quitar ]; then
     rm -fv "$prueba"
-    for copia in "$raiz"/*.conf.antes-de-umbral; do
-        [ -f "$copia" ] && mv -v "$copia" "${copia%.antes-de-umbral}"
+    for copia in "$raiz"/*.conf.antes-de-loggles; do
+        [ -f "$copia" ] && mv -v "$copia" "${copia%.antes-de-loggles}"
     done
     exit 0
 fi
 actual=${ENTRADA:-$(bootctl status --no-pager 2>/dev/null | sed -n 's/^ *Current Entry: *//p')}
-if [ "${1:-}" = fijar ] && [ "$actual" = umbral-prueba-hz.conf ]; then
+if [ "${1:-}" = fijar ] && [ "$actual" = loggles-prueba-hz.conf ]; then
     # La prueba se copió de la entrada normal: es la que arranca el mismo kernel con las mismas opciones.
     actual=
     sin_video() { sed -E '/^title/d; s/ video=[^ ]*//g; s/ +$//' "$1"; }
@@ -27,15 +27,15 @@ if [ "${1:-}" = fijar ] && [ "$actual" = umbral-prueba-hz.conf ]; then
     [ -n "$actual" ] || { echo "No encuentro la entrada de la que salió la prueba. No se cambió nada."; exit 1; }
 fi
 [ -f "$raiz/$actual" ] || { echo "No encuentro la entrada actual ($raiz/$actual). No se cambió nada."; exit 1; }
-[ "$actual" != umbral-prueba-hz.conf ] || { echo "Ya estás en el arranque de prueba; reinicia primero."; exit 1; }
+[ "$actual" != loggles-prueba-hz.conf ] || { echo "Ya estás en el arranque de prueba; reinicia primero."; exit 1; }
 [ "$(grep -c '^options' "$raiz/$actual")" = 1 ] || { echo "La entrada $actual no tiene una sola línea de opciones. No se cambió nada."; exit 1; }
-video=$(awk '$1 == "monitor" { printf " video=%s:%dx%d@%d", $2, $3, $4, $5 + 0.5 }' "${PANTALLAS:-/var/lib/umbral/casa/pantallas}")
+video=$(awk '$1 == "monitor" { printf " video=%s:%dx%d@%d", $2, $3, $4, $5 + 0.5 }' "${PANTALLAS:-/var/lib/loggles/casa/pantallas}")
 [ -n "$video" ] || { echo "No sé qué monitores hay. No se cambió nada."; exit 1; }
 if [ "${1:-}" = fijar ]; then
     grep -q '^options.* video=' "$raiz/$actual" && { echo "La entrada $actual ya lleva video=. No se cambió nada."; exit 1; }
     nueva=$(sed -E "s/^(options.*[^ ]) *$/\1$video/" "$raiz/$actual")
     grep -qF "$video" <<< "$nueva" || { echo "No se pudo preparar. No se cambió nada."; exit 1; }
-    cp "$raiz/$actual" "$raiz/$actual.antes-de-umbral"
+    cp "$raiz/$actual" "$raiz/$actual.antes-de-loggles"
     printf '%s\n' "$nueva" > "$raiz/$actual.nueva"
     sync
     mv "$raiz/$actual.nueva" "$raiz/$actual"
@@ -44,7 +44,7 @@ if [ "${1:-}" = fijar ]; then
     echo "Listo: $actual arrancará siempre con$video"
     exit
 fi
-sed -E "s/^(options.*[^ ]) *$/\1$video/; s/^title.*/title Prueba de umbral (consola a la frecuencia del escritorio)/" "$raiz/$actual" > "$prueba"
+sed -E "s/^(options.*[^ ]) *$/\1$video/; s/^title.*/title Prueba de loggles (consola a la frecuencia del escritorio)/" "$raiz/$actual" > "$prueba"
 grep -qF "$video" "$prueba" || { rm -f "$prueba"; echo "No se pudo preparar. No se cambió nada."; exit 1; }
-${BOOTCTL:-bootctl} set-oneshot umbral-prueba-hz.conf
+${BOOTCTL:-bootctl} set-oneshot loggles-prueba-hz.conf
 echo "Listo: solo el próximo arranque usará$video"

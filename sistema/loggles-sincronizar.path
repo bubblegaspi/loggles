@@ -4,7 +4,7 @@ Description=Cambios del tema que también van a la pantalla de inicio
 [Path]
 PathChanged=%h/.config/hypr/hyprlock-wallpapers.conf
 PathChanged=%h/.cache/osd-theme/hyprlock-colors.conf
-PathChanged=%h/.config/candado/opciones
+PathChanged=%h/.config/lockles/opciones
 
 [Install]
 WantedBy=default.target

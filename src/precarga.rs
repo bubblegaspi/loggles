@@ -4,7 +4,7 @@
 //! Lo ejecuta un servicio del usuario que empieza con el equipo: lee la lista, espera a que haya una sesión
 //! y, cuando ya se abrió todo, apunta la lista para la próxima vez.
 
-use candado::tema::casa;
+use lockles::tema::casa;
 use std::collections::{BTreeSet, HashMap};
 use std::fs::{self, File};
 use std::io::Error;
@@ -26,11 +26,11 @@ const FUERA: [&str; 6] = ["/dev/", "/proc/", "/run/", "/sys/", "/tmp/", "/memfd:
 type Lista = Vec<(PathBuf, BTreeSet<u64>)>;
 
 pub fn todo() -> Result<(), String> {
-    let archivo = casa().join(".cache/umbral/precarga");
+    let archivo = casa().join(".cache/loggles/precarga");
     if let Ok(texto) = fs::read_to_string(&archivo) {
         let inicio = Instant::now();
         let bytes = leer(&entender(&texto), TOPE.min(memoria_libre() / 2));
-        eprintln!("umbral: {} MB leídos antes de entrar, en {:.1} s", bytes / 1_000_000, inicio.elapsed().as_secs_f32());
+        eprintln!("loggles: {} MB leídos antes de entrar, en {:.1} s", bytes / 1_000_000, inicio.elapsed().as_secs_f32());
     }
     let entrada = loop {
         if let Some(t) = sesion_abierta() {

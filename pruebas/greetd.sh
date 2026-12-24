@@ -5,10 +5,10 @@
 set -e
 cd "$(dirname "$0")/.."
 greetd=$(realpath "${1:-/usr/bin/greetd}")
-d=$(mktemp -d /tmp/umbral-greetd.XXXX); trap 'rm -rf "$d"' EXIT
+d=$(mktemp -d /tmp/loggles-greetd.XXXX); trap 'rm -rf "$d"' EXIT
 prueba=$(cargo test --release --no-run --message-format=json 2>/dev/null | grep -o '"executable":"[^"]*"' | tail -1 | cut -d'"' -f4)
 cargo build --release 2>/dev/null
-cp "$greetd" "$d/greetd"; cp "$prueba" "$d/prueba"; cp target/release/umbral "$d/umbral"; cp sistema/{pam-umbral,pam-umbral-greeter,greetd.toml} "$d/"
+cp "$greetd" "$d/greetd"; cp "$prueba" "$d/prueba"; cp target/release/loggles "$d/loggles"; cp sistema/{pam-loggles,pam-loggles-greeter,greetd.toml} "$d/"
 # greetd bloquea su memoria; aquí no es root de verdad y el límite (8 MB) no deja cargar los módulos de PAM.
 echo 'int mlockall(int f) { return 0; }' | cc -shared -fPIC -x c -o "$d/sin_bloqueo.so" -
 clave=$(openssl passwd -6 'la "buena" ñ\')
@@ -20,9 +20,9 @@ mount -t tmpfs tmpfs /run; mount -t tmpfs -o mode=1777 tmpfs /tmp; mount -t proc
 printf 'root:x:0:0::/:/bin/sh\ngreeter:x:900:900::/:/bin/sh\npersona:x:1000:1000::/tmp:/bin/sh\n' > /etc/passwd
 printf 'root:x:0:\ngreeter:x:900:\npersona:x:1000:\n' > /etc/group
 printf 'root:!:1::::::\ngreeter:!:1::::::\npersona:%s:19000::::::\n' '$clave' > /etc/shadow; chmod 600 /etc/shadow
-cp /opt/pam-umbral /etc/pam.d/umbral; cp /opt/pam-umbral-greeter /etc/pam.d/umbral-greeter
+cp /opt/pam-loggles /etc/pam.d/loggles; cp /opt/pam-loggles-greeter /etc/pam.d/loggles-greeter
 printf '#!/bin/sh\n{ id -un; env | sort; } > /tmp/entro\n' > /tmp/sesion; chmod 755 /tmp/sesion
-sed -e 's/^vt = 1/vt = "none"/' -e 's#^command = .*#command = "env UMBRAL_PROGRAMA=/opt/umbral /opt/prueba --ignored --nocapture con_greetd_de_verdad"#' /opt/greetd.toml > /etc/greetd.toml
+sed -e 's/^vt = 1/vt = "none"/' -e 's#^command = .*#command = "env LOGGLES_PROGRAMA=/opt/loggles /opt/prueba --ignored --nocapture con_greetd_de_verdad"#' /opt/greetd.toml > /etc/greetd.toml
 # Lo que PAM manda al registro del sistema.
 mkdir -p /run/systemd/journal; python3 -I -c "
 import socket; s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM); s.bind('/run/systemd/journal/dev-log')

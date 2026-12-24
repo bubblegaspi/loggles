@@ -7,15 +7,27 @@ Abre y cierra un Hyprland propio, vacío y aparte; no toca la sesión que ya est
 """
 import glob, os, random, shutil, signal, socket, subprocess, sys, tempfile, time
 
-SALIDA = os.path.expanduser("~/.cache/umbral-medida.txt")
-USADOS = [("DP-3", "1920x1080@240.00", "0x0"), ("DP-1", "1920x1080@143.98", "1920x0")]
+SALIDA = os.path.expanduser("~/.cache/loggles-medida.txt")
+PANTALLAS = "/var/lib/loggles/casa/pantallas"
+
+
+def usados():
+    """Los monitores como los usa el escritorio: (nombre, modo, posición)."""
+    try:
+        lineas = [l.split() for l in open(PANTALLAS)]
+    except OSError:
+        sys.exit(f"Falta {PANTALLAS}: primero hay que instalar loggles y entrar una vez")
+    return [(n, f"{w}x{h}@{float(hz):.2f}", f"{x}x{y}") for t, n, w, h, hz, x, y, *_ in (l for l in lineas if l and l[0] == "monitor")]
+
+
+USADOS = usados()
 NORMAL = [(n, "preferred", p) for n, _, p in USADOS]
 # nombre: (monitores, ajustes de más, entorno de más, señal para cerrar)
 PRUEBAS = {
     "como ahora": (USADOS, "", {}, signal.SIGTERM),
     "cierre brusco": (USADOS, "", {}, signal.SIGKILL),
     "cursor por software": (USADOS, "cursor = { no_hardware_cursors = 1 },", {}, signal.SIGKILL),
-    "a 60 Hz": (NORMAL, "", {}, signal.SIGKILL),
+    "frecuencia preferida": (NORMAL, "", {}, signal.SIGKILL),
 }
 
 

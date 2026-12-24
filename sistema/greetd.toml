@@ -1,13 +1,13 @@
-# Lo usa umbral.service; /etc/greetd/config.toml no se toca.
+# Lo usa loggles.service; /etc/greetd/config.toml no se toca.
 [terminal]
 vt = 1
 
 [general]
-# El entorno lo pone umbral, igual que lo hacía GDM.
+# El entorno lo pone loggles, igual que lo hacía GDM.
 source_profile = false
-service = "umbral"
+service = "loggles"
 
 [default_session]
-command = "systemd-cat -t umbral /usr/local/lib/umbral/umbral"
+command = "systemd-cat -t loggles /usr/local/lib/loggles/loggles"
 user = "greeter"
-service = "umbral-greeter"
+service = "loggles-greeter"

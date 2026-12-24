@@ -1,5 +1,5 @@
 [Unit]
-Description=Pantalla de inicio de sesión (umbral)
+Description=Pantalla de inicio de sesión (loggles)
 After=systemd-user-sessions.service plymouth-quit-wait.service getty@tty1.service
 Conflicts=getty@tty1.service gdm.service
 # Si greetd no arranca ni a la quinta, que quede GDM.
@@ -9,7 +9,7 @@ StartLimitBurst=5
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/greetd --config /etc/umbral/greetd.toml
+ExecStart=/usr/bin/greetd --config /etc/loggles/greetd.toml
 IgnoreSIGPIPE=no
 SendSIGHUP=yes
 TimeoutStopSec=30s

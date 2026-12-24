@@ -122,7 +122,7 @@ fn entender(cuerpo: &[u8]) -> Option<Respuesta> {
 
 /// El detalle va al registro; en la pantalla, solo lo que se entiende.
 fn avisa(que: &str, detalle: impl std::fmt::Display) -> String {
-    eprintln!("umbral: {que}: {detalle}");
+    eprintln!("loggles: {que}: {detalle}");
     que.to_owned()
 }
 
@@ -145,7 +145,7 @@ mod pruebas {
     fn con_greetd_de_verdad() {
         let g = Greetd::default();
         let entra = |clave: &str| {
-            let orden = [std::env::var("UMBRAL_PROGRAMA").unwrap(), "--sesion".into(), "/tmp/sesion".into()];
+            let orden = [std::env::var("LOGGLES_PROGRAMA").unwrap(), "--sesion".into(), "/tmp/sesion".into()];
             g.entrar("persona", Zeroizing::new(clave.into()), &orden, &["XDG_SESSION_DESKTOP=prueba".into()])
         };
         assert_eq!(entra("mal").unwrap_err(), "Contraseña incorrecta");

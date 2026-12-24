@@ -1,5 +1,5 @@
-//! umbral: pantalla de inicio de sesión. greetd la lanza y comprueba la contraseña; Hyprland pone los
-//! monitores, y lo que se ve es la misma pantalla de `candado`.
+//! loggles: pantalla de inicio de sesión. greetd la lanza y comprueba la contraseña; Hyprland pone los
+//! monitores, y lo que se ve es la misma pantalla de `lockles`.
 
 mod anfitrion;
 mod greetd;
@@ -7,8 +7,8 @@ mod precarga;
 mod sesiones;
 mod sincronizar;
 
-use candado::acceso::{Acceso, Energia};
-use candado::{bloqueo, interfaz, proteger, vigilar};
+use lockles::acceso::{Acceso, Energia};
+use lockles::{bloqueo, interfaz, proteger, vigilar};
 use greetd::Greetd;
 use sesiones::Memoria;
 use std::process::{Command, ExitCode, Stdio};
@@ -16,8 +16,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 const AYUDA: &str = "\
-umbral sincronizar        copia el fondo, los colores y las opciones de candado a la pantalla de inicio
-umbral probar [segundos]  la muestra sobre esta sesión; se quita sola (10 segundos si no se indica)
+loggles sincronizar        copia el fondo, los colores y las opciones de lockles a la pantalla de inicio
+loggles probar [segundos]  la muestra sobre esta sesión; se quita sola (10 segundos si no se indica)
 
 El resto lo usa greetd. Para instalarla: ./instalar.sh";
 
@@ -51,7 +51,7 @@ fn main() -> ExitCode {
 
 fn contar(r: Result<(), String>) -> ExitCode {
     let Err(e) = r else { return ExitCode::SUCCESS };
-    eprintln!("umbral: {e}");
+    eprintln!("loggles: {e}");
     ExitCode::FAILURE
 }
 
@@ -111,6 +111,6 @@ fn energia(que: Energia) {
     match Command::new("systemctl").arg(orden).stdin(Stdio::null()).spawn() {
         // Que no quede sin recoger.
         Ok(mut p) => drop(std::thread::spawn(move || p.wait())),
-        Err(e) => eprintln!("umbral: systemctl {orden}: {e}"),
+        Err(e) => eprintln!("loggles: systemctl {orden}: {e}"),
     }
 }

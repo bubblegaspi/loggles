@@ -5,11 +5,11 @@ use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
-pub const CARPETA: &str = "/var/lib/umbral";
+pub const CARPETA: &str = "/var/lib/loggles";
 
 /// Para las pruebas se puede cambiar de sitio.
 pub fn carpeta() -> PathBuf {
-    std::env::var_os("UMBRAL_CARPETA").map_or_else(|| CARPETA.into(), PathBuf::from)
+    std::env::var_os("LOGGLES_CARPETA").map_or_else(|| CARPETA.into(), PathBuf::from)
 }
 
 /// Las cuentas de personas, en el orden en que se crearon.
@@ -60,7 +60,7 @@ impl Sesion {
 
     /// Pasa por aquí mismo, para que reciba el entorno del usuario.
     pub fn orden(&self) -> Vec<String> {
-        let yo = std::env::current_exe().map_or_else(|_| "umbral".into(), |p| p.to_string_lossy().into_owned());
+        let yo = std::env::current_exe().map_or_else(|_| "loggles".into(), |p| p.to_string_lossy().into_owned());
         [yo, "--sesion".into()].into_iter().chain(self.programa.iter().cloned()).collect()
     }
 
@@ -170,7 +170,7 @@ impl Memoria {
         m.sesiones.insert(usuario.into(), sesion.into());
         let (destino, temporal) = (Self::archivo(), Self::archivo().with_extension("tmp"));
         if let Err(e) = std::fs::write(&temporal, m.a_texto()).and_then(|()| std::fs::rename(&temporal, &destino)) {
-            eprintln!("umbral: no se pudo recordar la sesión: {e}");
+            eprintln!("loggles: no se pudo recordar la sesión: {e}");
         }
     }
 }
@@ -189,7 +189,7 @@ pub fn empezar(programa: &[String]) -> ExitCode {
                 std::env::set_var(nombre.trim(), valor.trim().trim_matches('"'));
             }
         }
-        for sobra in ["GREETD_SOCK", "UMBRAL_ANFITRION"] {
+        for sobra in ["GREETD_SOCK", "LOGGLES_ANFITRION"] {
             std::env::remove_var(sobra);
         }
     }
@@ -202,7 +202,7 @@ pub fn empezar(programa: &[String]) -> ExitCode {
         orden = Command::new("systemd-cat");
         orden.arg("-t").arg(etiqueta).arg("--").args(programa);
     }
-    eprintln!("umbral: {primero}: {}", orden.exec());
+    eprintln!("loggles: {primero}: {}", orden.exec());
     ExitCode::FAILURE
 }
 

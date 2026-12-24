@@ -1,12 +1,12 @@
 [package]
-name = "umbral"
+name = "loggles"
 version = "0.1.0"
 edition = "2024"
-description = "Pantalla de inicio de sesión para greetd, con el aspecto de candado"
+description = "Pantalla de inicio de sesión para greetd, con el aspecto de lockles"
 license = "MIT"
 
 [dependencies]
-candado = { path = "../candado" }
+lockles = { path = "../lockles" }
 libc = "0.2"
 serde_json = "1"
 sha1_smol = "1"

@@ -341,29 +341,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "candado"
-version = "0.1.0"
-dependencies = [
- "calloop 0.14.5",
- "eframe",
- "egui",
- "egui_glow",
- "image",
- "khronos-egl",
- "libc",
- "rayon",
- "rfd",
- "rustix 1.1.7",
- "serde_json",
- "sha1_smol",
- "smithay-client-toolkit 0.21.1",
- "wayland-client",
- "wayland-egl",
- "wayland-protocols",
- "zeroize",
-]
-
-[[package]]
 name = "cc"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1378,10 +1355,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "lockles"
+version = "0.1.0"
+dependencies = [
+ "calloop 0.14.5",
+ "eframe",
+ "egui",
+ "egui_glow",
+ "image",
+ "khronos-egl",
+ "libc",
+ "rayon",
+ "rfd",
+ "rustix 1.1.7",
+ "serde_json",
+ "sha1_smol",
+ "smithay-client-toolkit 0.21.1",
+ "wayland-client",
+ "wayland-egl",
+ "wayland-protocols",
+ "zeroize",
+]
+
+[[package]]
 name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "loggles"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "lockles",
+ "serde_json",
+ "sha1_smol",
+ "zeroize",
+]
 
 [[package]]
 name = "loop9"
@@ -2852,17 +2863,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cb30dbbd9036155e74adad6812e9898d03ec374946234fbcebd5dfc7b9187b90"
 dependencies = [
  "rustc-hash 2.1.5",
-]
-
-[[package]]
-name = "umbral"
-version = "0.1.0"
-dependencies = [
- "candado",
- "libc",
- "serde_json",
- "sha1_smol",
- "zeroize",
 ]
 
 [[package]]
