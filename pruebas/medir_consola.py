@@ -35,7 +35,8 @@ def cortes(desde):
 
 def prueba(nombre):
     monitores, ajustes, entorno, senal = PRUEBAS[nombre]
-    d = tempfile.mkdtemp(prefix="umbral-medida-")
+    # Corto: la ruta del enchufe de Hyprland no puede pasar de 107 letras.
+    d = tempfile.mkdtemp(prefix="um-", dir="/tmp")
     try:
         config = os.path.join(d, "hypr.lua")
         with open(config, "w") as f:
