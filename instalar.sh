@@ -51,7 +51,11 @@ desactivar)
     suyo daemon-reload
     suyo enable --now umbral-sincronizar.path
     suyo start umbral-sincronizar.service
-    echo "Instalada. GDM sigue siendo la pantalla de inicio; para cambiar: sudo ./instalar.sh activar"
+    if systemctl is-enabled --quiet umbral.service; then
+        echo "Actualizada. Se verá la próxima vez que salga la pantalla de inicio."
+    else
+        echo "Instalada, pero todavía sin usar; para cambiar: sudo ./instalar.sh activar"
+    fi
     ;;
 *) sed -n '2,4p' "$0"; exit 1 ;;
 esac
