@@ -73,7 +73,7 @@ fn una_vez() -> Result<bool, String> {
     SENAL.store(0, Ordering::Relaxed);
     let yo = std::env::current_exe().map_err(|e| e.to_string())?;
     let config = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").unwrap_or_default()).join("umbral.lua");
-    std::fs::write(&config, configurar(&leer_pantallas())).map_err(|e| format!("{}: {e}", config.display()))?;
+    std::fs::write(&config, configurar(&leer_pantallas(), &std::fs::read_to_string("/proc/cmdline").unwrap_or_default())).map_err(|e| format!("{}: {e}", config.display()))?;
     // Hyprland descarta lo que escriben los programas que lanza.
     let registro = if hay_registro() { "systemd-cat -t umbral " } else { "" };
     let mut orden = Command::new("Hyprland");
@@ -138,14 +138,18 @@ fn esperar_tarjeta() {
     }
 }
 
-/// Los monitores como en la sesión del usuario, para que no cambien de modo al entrar.
-fn configurar(p: &(Vec<Monitor>, String)) -> String {
+/// Los monitores colocados como en la sesión del usuario, pero sin sacarlos de la frecuencia de la consola:
+/// con NVIDIA, cada cambio puede congelar la imagen 3 segundos. La consola usa la preferida del monitor,
+/// salvo que el kernel arranque con `video=<monitor>:<modo>`.
+fn configurar(p: &(Vec<Monitor>, String), kernel: &str) -> String {
     let mut t = String::from("hl.monitor({ output = \"\", mode = \"preferred\", position = \"auto\", scale = \"1\" })\n");
     for m in &p.0 {
+        let fijado = kernel.split_whitespace().any(|o| o.strip_prefix("video=").and_then(|o| o.split_once(':')).is_some_and(|o| o.0 == m.nombre));
+        let modo = if fijado { format!("{}x{}@{:.2}", m.ancho, m.alto, m.hercios) } else { "preferred".into() };
         let _ = writeln!(
             t,
-            "hl.monitor({{ output = \"{}\", mode = \"{}x{}@{:.2}\", position = \"{}x{}\", scale = \"{}\", transform = {} }})",
-            m.nombre, m.ancho, m.alto, m.hercios, m.x, m.y, m.escala, m.giro
+            "hl.monitor({{ output = \"{}\", mode = \"{modo}\", position = \"{}x{}\", scale = \"{}\", transform = {} }})",
+            m.nombre, m.x, m.y, m.escala, m.giro
         );
     }
     let _ = writeln!(
@@ -156,4 +160,19 @@ fn configurar(p: &(Vec<Monitor>, String)) -> String {
         p.1
     );
     t
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn la_frecuencia_sigue_a_la_consola() {
+        let m = |nombre: &str, hercios| Monitor { nombre: nombre.into(), ancho: 1920, alto: 1080, hercios, x: 0, y: 0, escala: 1.0, giro: 0 };
+        let p = (vec![m("DP-3", 239.998), m("DP-1", 143.981)], String::new());
+        assert!(!configurar(&p, "quiet rw").contains('@'));
+        let t = configurar(&p, "quiet video=DP-3:1920x1080@240 rw");
+        assert!(t.contains(r#"output = "DP-3", mode = "1920x1080@240.00""#), "{t}");
+        assert!(t.contains(r#"output = "DP-1", mode = "preferred""#), "{t}");
+    }
 }
