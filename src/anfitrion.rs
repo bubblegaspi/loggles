@@ -3,8 +3,9 @@
 //! Aquí no puede haber callejones sin salida: si Hyprland o la pantalla fallan varias veces, queda el inicio
 //! de sesión de texto de greetd.
 
-use crate::sesiones::{carpeta, hay_registro, sesiones};
+use crate::sesiones::{self, Memoria, carpeta, hay_registro, sesiones};
 use crate::sincronizar::{Monitor, leer_pantallas};
+use lockles::idioma::t;
 use std::fmt::Write;
 use std::os::unix::fs::DirBuilderExt;
 use std::os::unix::process::CommandExt;
@@ -33,6 +34,11 @@ pub fn avisar(cual: i32) {
     }
 }
 
+/// Verdadero dentro de la pantalla de verdad, y no en una prueba sobre la sesión de alguien.
+pub fn hay() -> bool {
+    std::env::var_os(ANFITRION).is_some()
+}
+
 pub fn recibir() -> ExitCode {
     // SAFETY: todavía hay un solo hilo, y el manejador solo escribe un número.
     unsafe {
@@ -40,8 +46,11 @@ pub fn recibir() -> ExitCode {
             libc::signal(s, anotar as extern "C" fn(i32) as libc::sighandler_t);
         }
         std::env::set_var(ANFITRION, std::process::id().to_string());
-        // La casa es una copia de lo que hace falta de la del usuario (ver `sincronizar`), que aquí no se puede leer.
-        std::env::set_var("HOME", carpeta().join("casa"));
+        // La casa es una copia de lo que hace falta de la del último que entró (ver `sincronizar`), que aquí no se
+        // puede leer. Al elegir a otro, la pantalla pasa a la suya.
+        let usuarios = sesiones::usuarios();
+        let quien = Memoria::leer().ultimo.filter(|u| usuarios.contains(u)).or(usuarios.first().cloned());
+        std::env::set_var("HOME", sesiones::casa_de(&quien.unwrap_or_default()));
         // greetd no lo pone, y sin él Hyprland no encuentra sus propios programas y lo avisa en pantalla.
         if std::env::var_os("PATH").is_none() {
             std::env::set_var("PATH", "/usr/local/bin:/usr/bin");
@@ -78,7 +87,7 @@ fn una_vez() -> Result<bool, String> {
     let registro = if hay_registro() { "systemd-cat -t loggles " } else { "" };
     let mut orden = Command::new("Hyprland");
     // Con `--locked-cmd` nace bloqueado: no hay ningún momento en que se vea un escritorio.
-    orden.arg("--config").arg(&config).arg("--locked-cmd").arg(format!("{registro}'{}' --vigilar", yo.display()));
+    orden.arg("--config").arg(&config).arg("--locked-cmd").arg(format!("{registro}'{}' --watch", yo.display()));
     // SAFETY: prctl se puede llamar entre fork y exec.
     unsafe {
         orden.pre_exec(|| {
@@ -90,7 +99,7 @@ fn una_vez() -> Result<bool, String> {
     loop {
         if let Some(e) = hyprland.try_wait().map_err(|e| e.to_string())? {
             // Pudo cerrarse justo al entrar.
-            return if SENAL.load(Ordering::Relaxed) == libc::SIGUSR1 { Ok(true) } else { Err(format!("Hyprland terminó: {e}")) };
+            return if SENAL.load(Ordering::Relaxed) == libc::SIGUSR1 { Ok(true) } else { Err(format!("{}: {e}", t("Hyprland terminó", "Hyprland ended"))) };
         }
         match SENAL.load(Ordering::Relaxed) {
             0 => std::thread::sleep(Duration::from_millis(15)),
@@ -98,7 +107,7 @@ fn una_vez() -> Result<bool, String> {
                 // De golpe: si Hyprland apaga los monitores por su cuenta, NVIDIA puede tardar 3 segundos en soltarlos.
                 let _ = hyprland.kill();
                 let _ = hyprland.wait();
-                return if s == libc::SIGUSR1 { Ok(true) } else { Err("la pantalla no se pudo mostrar".into()) };
+                return if s == libc::SIGUSR1 { Ok(true) } else { Err(t("la pantalla no se pudo mostrar", "the screen could not be shown").into()) };
             }
         }
     }
@@ -106,7 +115,7 @@ fn una_vez() -> Result<bool, String> {
 
 /// El inicio de sesión de texto que trae greetd.
 fn de_texto() -> ExitCode {
-    eprintln!("loggles: no se pudo mostrar la pantalla; queda el inicio de sesión de texto");
+    eprintln!("loggles: {}", t("no se pudo mostrar la pantalla; queda el inicio de sesión de texto", "the screen could not be shown; falling back to the text login"));
     let todas = sesiones();
     let sesion = todas.iter().find(|s| s.id == "hyprland").or(todas.first());
     let orden = sesion.map_or_else(|| "/bin/sh".into(), |s| s.orden().iter().map(|p| format!("'{p}'")).collect::<Vec<_>>().join(" "));
@@ -142,7 +151,7 @@ fn esperar_tarjeta() {
 /// con NVIDIA, cada cambio puede congelar la imagen 3 segundos. La consola usa la preferida del monitor,
 /// salvo que el kernel arranque con `video=<monitor>:<modo>`.
 fn configurar(p: &(Vec<Monitor>, String), kernel: &str) -> String {
-    let mut t = String::from("hl.monitor({ output = \"\", mode = \"preferred\", position = \"auto\", scale = \"1\" })\n");
+    let mut t = String::from("hl.monitor({ output = \"\", mode = \"preferred\", position = \"auto\", scale = \"auto\" })\n");
     for m in &p.0 {
         let fijado = kernel.split_whitespace().any(|o| o.strip_prefix("video=").and_then(|o| o.split_once(':')).is_some_and(|o| o.0 == m.nombre));
         let modo = if fijado { format!("{}x{}@{:.2}", m.ancho, m.alto, m.hercios) } else { "preferred".into() };

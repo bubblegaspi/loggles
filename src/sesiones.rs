@@ -1,5 +1,6 @@
 //! Quién puede entrar, a qué, y lo que se eligió la última vez.
 
+use lockles::idioma::t;
 use std::collections::BTreeMap;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -10,6 +11,21 @@ pub const CARPETA: &str = "/var/lib/loggles";
 /// Para las pruebas se puede cambiar de sitio.
 pub fn carpeta() -> PathBuf {
     std::env::var_os("LOGGLES_CARPETA").map_or_else(|| CARPETA.into(), PathBuf::from)
+}
+
+/// Lo que la pantalla sabe de cada persona: su tema, sus fondos y sus opciones (ver `sincronizar`).
+pub fn casa_de(usuario: &str) -> PathBuf {
+    carpeta().join("casas").join(usuario)
+}
+
+/// La cuenta que ejecuta esto.
+pub fn yo() -> String {
+    // SAFETY: no recibe nada.
+    let id = unsafe { libc::getuid() };
+    let todos = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
+    let suyo = todos.lines().map(|l| l.split(':').collect::<Vec<_>>()).find(|c| c.get(2).and_then(|n| n.parse().ok()) == Some(id));
+    // Las cuentas de red no están en ese archivo.
+    suyo.map_or_else(|| std::env::var("USER").unwrap_or_default(), |c| c[0].to_owned())
 }
 
 /// Las cuentas de personas, en el orden en que se crearon.
@@ -61,7 +77,7 @@ impl Sesion {
     /// Pasa por aquí mismo, para que reciba el entorno del usuario.
     pub fn orden(&self) -> Vec<String> {
         let yo = std::env::current_exe().map_or_else(|_| "loggles".into(), |p| p.to_string_lossy().into_owned());
-        [yo, "--sesion".into()].into_iter().chain(self.programa.iter().cloned()).collect()
+        [yo, "--session".into()].into_iter().chain(self.programa.iter().cloned()).collect()
     }
 
     pub fn entorno(&self) -> Vec<String> {
@@ -170,7 +186,7 @@ impl Memoria {
         m.sesiones.insert(usuario.into(), sesion.into());
         let (destino, temporal) = (Self::archivo(), Self::archivo().with_extension("tmp"));
         if let Err(e) = std::fs::write(&temporal, m.a_texto()).and_then(|()| std::fs::rename(&temporal, &destino)) {
-            eprintln!("loggles: no se pudo recordar la sesión: {e}");
+            eprintln!("loggles: {}: {e}", t("no se pudo recordar la sesión", "could not remember the session"));
         }
     }
 }

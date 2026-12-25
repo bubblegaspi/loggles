@@ -11,7 +11,10 @@ fondo, colores y elementos que tu pantalla de bloqueo, más el selector de sesi�
 - **Entrada rápida:** mientras escribes la contraseña trae a la memoria lo que tu escritorio usó la última vez.
 - **Con salida de emergencia:** si la pantalla falla tres veces queda un inicio de sesión de texto, y si no arranca ni
   greetd, se abre GDM.
-- Recuerda el usuario y la sesión, y abre el llavero de GNOME.
+- **Para varias personas:** al elegir otra se ven su tema y su fondo, y se pone su teclado. Si solo hay una cuenta, el
+  selector no sale.
+- Recuerda el último usuario y la sesión de cada uno, y abre el llavero de GNOME.
+- En español o en inglés, según el idioma del sistema, y con cualquier combinación de monitores.
 
 ## Antes de instalar
 
@@ -28,12 +31,17 @@ git clone https://github.com/bubblegaspi/lockles
 git clone https://github.com/bubblegaspi/loggles
 cd loggles
 cargo build --release
-target/release/loggles probar    # la muestra sobre tu sesión 10 segundos; vale cualquier contraseña
+target/release/loggles test      # la muestra sobre tu sesión 10 segundos; vale cualquier contraseña
 
 sudo ./instalar.sh               # instala o actualiza, sin cambiar la pantalla de inicio que usas
-sudo ./instalar.sh activar       # loggles en vez de GDM, desde el próximo arranque
-sudo ./instalar.sh desactivar    # vuelve a GDM
+sudo ./instalar.sh enable        # loggles en vez de GDM, desde el próximo arranque
+sudo ./instalar.sh disable       # vuelve a GDM
 ```
+
+Si después agregas una cuenta, ejecuta otra vez `sudo ./instalar.sh` para que también se vea su tema.
+
+lockles va dentro de loggles. Si actualizas lockles, una notificación te recuerda que aquí sigue el de antes: se pone al
+día con `cargo build --release && sudo ./instalar.sh`.
 
 Para los fondos animados, instala antes [papples](https://github.com/bubblegaspi/papples) en `~/.local/bin`.
 
@@ -42,9 +50,9 @@ Para los fondos animados, instala antes [papples](https://github.com/bubblegaspi
 Escribe la contraseña y Entrar. Las flechas arriba y abajo cambian de sesión, y el tabulador, de usuario si hay varios.
 
 ```
-loggles probar [segundos]       la muestra sobre la sesión abierta
-loggles sincronizar             copia ahora el tema; normalmente lo hace solo loggles-sincronizar.path
-loggles precargar               lo usa loggles-precarga.service
+loggles test [segundos]         la muestra sobre la sesión abierta
+loggles sync                    copia ahora el tema; normalmente lo hace solo loggles-sincronizar.path
+loggles preload                 lo usa loggles-precarga.service
 ```
 
 La carga por adelantado necesita `loginctl enable-linger` para empezar antes de entrar. Se quita con
@@ -52,7 +60,7 @@ La carga por adelantado necesita `loginctl enable-linger` para empezar antes de 
 
 ## Si algo va mal
 
-Ctrl+Alt+F3, entra en la consola y ejecuta `sudo ./instalar.sh desactivar`. El registro está en:
+Ctrl+Alt+F3, entra en la consola y ejecuta `sudo ./instalar.sh disable`. El registro está en:
 
 ```sh
 journalctl -b -t loggles + _SYSTEMD_UNIT=loggles.service
@@ -83,7 +91,7 @@ entrar, ese Hyprland se cierra y greetd abre tu sesión, que recibe el entorno d
 | `src/anfitrion.rs` | lo que lanza greetd: levanta y cierra Hyprland, y decide qué hacer si falla |
 | `src/greetd.rs` | el protocolo de greetd |
 | `src/sesiones.rs` | usuarios, sesiones instaladas y memoria |
-| `src/sincronizar.rs` | copia el tema a `/var/lib/loggles/casa`, porque la cuenta `greeter` no puede leer tu carpeta |
+| `src/sincronizar.rs` | copia el tema de cada uno a `/var/lib/loggles/casas`, porque la cuenta `greeter` no puede leer sus carpetas |
 | `src/precarga.rs` | lee por adelantado lo que apuntó en `~/.cache/loggles/precarga` |
 | `sistema/` | PAM, greetd y systemd. No se modifica ningún archivo de otros paquetes |
 

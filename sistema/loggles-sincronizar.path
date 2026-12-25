@@ -1,10 +1,13 @@
 [Unit]
 Description=Cambios del tema que también van a la pantalla de inicio
+ConditionPathIsDirectory=/var/lib/loggles/casas/%u
 
 [Path]
 PathChanged=%h/.config/hypr/hyprlock-wallpapers.conf
 PathChanged=%h/.cache/osd-theme/hyprlock-colors.conf
 PathChanged=%h/.config/lockles/opciones
+# Al actualizarlo, avisa de que la pantalla de inicio lleva dentro el de antes.
+PathChanged=%h/.local/bin/lockles
 
 [Install]
 WantedBy=default.target

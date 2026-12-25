@@ -8,7 +8,7 @@ Abre y cierra un Hyprland propio, vacío y aparte; no toca la sesión que ya est
 import glob, os, random, shutil, signal, socket, subprocess, sys, tempfile, time
 
 SALIDA = os.path.expanduser("~/.cache/loggles-medida.txt")
-PANTALLAS = "/var/lib/loggles/casa/pantallas"
+PANTALLAS = f"/var/lib/loggles/casas/{os.environ.get('SUDO_USER', os.environ.get('USER', ''))}/pantallas"
 
 
 def usados():

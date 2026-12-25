@@ -1,11 +1,16 @@
 [Unit]
 Description=Copia el tema a la pantalla de inicio
+ConditionPathIsDirectory=/var/lib/loggles/casas/%u
 StartLimitIntervalSec=0
 
 [Service]
-Type=oneshot
+# Al entrar espera al escritorio; que nadie lo espere a él.
+Type=exec
 # Un cambio de tema escribe varios archivos seguidos: se espera a que terminen.
 ExecStartPre=/usr/bin/sleep 2
-ExecStart=/usr/local/lib/loggles/loggles sincronizar
+ExecStart=/usr/local/lib/loggles/loggles sync
 UMask=0027
 Nice=10
+
+[Install]
+WantedBy=default.target

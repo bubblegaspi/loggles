@@ -1,19 +1,25 @@
-//! Copia a `/var/lib/loggles/casa` lo que la pantalla necesita del usuario: la cuenta que la muestra no puede
-//! leer su carpeta. Allí queda con la misma forma que en la casa, así que lockles lo lee sin saber nada.
+//! Copia a `/var/lib/loggles/casas/<usuario>` lo que la pantalla necesita de cada uno: la cuenta que la muestra
+//! no puede leer sus carpetas. Allí queda con la misma forma que en la casa, así que lockles lo lee sin saber nada.
 
-use crate::sesiones::carpeta;
+use crate::precarga::sesion_abierta;
+use crate::sesiones::{casa_de, usuarios, yo};
+use lockles::idioma::t;
 use lockles::opciones::Opciones;
 use lockles::tema::{self, Fondos, casa};
 use std::io::{Error, ErrorKind};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::process::{Command, ExitCode, Stdio};
+use std::time::Duration;
 
 pub fn todo() -> Result<(), String> {
-    let destino = carpeta().join("casa");
+    let destino = casa_de(&yo());
     if !destino.is_dir() {
-        return Err(format!("falta {}: primero hay que instalarla (./instalar.sh)", destino.display()));
+        let falta = t("primero hay que instalarla (sudo ./instalar.sh)", "install it first (sudo ./instalar.sh)");
+        return Err(format!("{}: {falta}", destino.display()));
     }
+    esperar_sesion();
+    avisar_si_es_vieja();
     let falla = |que: &'static str| move |e: Error| format!("{que}: {e}");
     let mut opciones = Opciones::leer();
     let mut copias = Copias { carpeta: destino.join("fondos"), usadas: Vec::new() };
@@ -28,7 +34,7 @@ pub fn todo() -> Result<(), String> {
             *ruta = copia;
         }
     }
-    escribir(&destino.join(".config/hypr/hyprlock-wallpapers.conf"), &paredes).map_err(falla("fondos"))?;
+    escribir(&destino.join(".config/hypr/hyprlock-wallpapers.conf"), &paredes).map_err(falla(t("fondos", "wallpapers")))?;
 
     // ---- tipografías que solo están en la casa del usuario
     let mut letras = Copias { carpeta: destino.join(".local/share/fonts"), usadas: Vec::new() };
@@ -41,18 +47,68 @@ pub fn todo() -> Result<(), String> {
 
     // ---- colores, opciones y monitores
     let colores = std::fs::read_to_string(casa().join(".cache/osd-theme/hyprlock-colors.conf")).unwrap_or_default();
-    escribir(&destino.join(".cache/osd-theme/hyprlock-colors.conf"), &colores).map_err(falla("colores"))?;
+    escribir(&destino.join(".cache/osd-theme/hyprlock-colors.conf"), &colores).map_err(falla(t("colores", "colours")))?;
     if let Some(p) = pantallas_de_ahora() {
-        escribir(&destino.join("pantallas"), &p).map_err(falla("monitores"))?;
+        escribir(&destino.join("pantallas"), &p).map_err(falla(t("monitores", "monitors")))?;
     }
 
     // Lo demás ya es de lockles: guarda las opciones y prepara los fondos, pero en la otra casa.
     // SAFETY: todavía hay un solo hilo.
     unsafe { std::env::set_var("HOME", &destino) };
-    opciones.guardar().map_err(falla("opciones"))?;
+    opciones.guardar().map_err(falla(t("opciones", "settings")))?;
     let listos = lockles::preparar() == ExitCode::SUCCESS;
     copias.limpiar();
-    if listos { Ok(()) } else { Err("algún fondo no se pudo preparar".into()) }
+    if listos { Ok(()) } else { Err(t("algún fondo no se pudo preparar", "some wallpaper could not be prepared").into()) }
+}
+
+/// El servicio puede empezar antes que el escritorio, y con un entorno que todavía no lo nombra.
+fn esperar_sesion() {
+    let carpeta = PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").unwrap_or_default());
+    let vale = |variable: &str, donde: &Path| std::env::var_os(variable).is_some_and(|v| donde.join(v).exists());
+    if !vale("WAYLAND_DISPLAY", &carpeta) {
+        let enchufe = loop {
+            if let Some((_, nombre)) = sesion_abierta() {
+                break nombre;
+            }
+            std::thread::sleep(Duration::from_secs(2));
+        };
+        std::thread::sleep(Duration::from_secs(3));
+        // SAFETY: todavía hay un solo hilo.
+        unsafe { std::env::set_var("WAYLAND_DISPLAY", enchufe) };
+    }
+    let hypr = carpeta.join("hypr");
+    if !vale("HYPRLAND_INSTANCE_SIGNATURE", &hypr) {
+        let abiertos = std::fs::read_dir(hypr).into_iter().flatten().flatten().filter(|e| e.path().join(".socket.sock").exists());
+        if let Some(e) = abiertos.max_by_key(|e| e.metadata().and_then(|m| m.modified()).ok()) {
+            // SAFETY: igual.
+            unsafe { std::env::set_var("HYPRLAND_INSTANCE_SIGNATURE", e.file_name()) };
+        }
+    }
+}
+
+/// lockles va dentro de loggles: al actualizarlo, aquí sigue el de antes hasta que se vuelva a instalar.
+/// Se avisa una vez por versión.
+fn avisar_si_es_vieja() {
+    let propio = casa().join(".local/bin/lockles");
+    let programa = if propio.is_file() { propio } else { "lockles".into() };
+    let Ok(r) = Command::new(programa).arg("--build").stderr(Stdio::null()).output() else { return };
+    let suya = String::from_utf8_lossy(&r.stdout).trim().to_owned();
+    // Uno anterior a `--build` no contesta.
+    if !r.status.success() || suya.len() != lockles::HUELLA.len() || suya == lockles::HUELLA {
+        return;
+    }
+    let que = t("La pantalla de inicio de sesión lleva otra versión de lockles", "The login screen has another version of lockles");
+    let fuente = env!("CARGO_MANIFEST_DIR");
+    let como = format!("{}:\ncd {fuente} && cargo build --release && sudo ./instalar.sh", t("Para ponerla al día", "To update it"));
+    eprintln!("loggles: {que}. {como}");
+    let (apunte, version) = (casa().join(".cache/loggles/avisado"), format!("{} {suya}\n", lockles::HUELLA));
+    if std::fs::read_to_string(&apunte).is_ok_and(|a| a == version) {
+        return;
+    }
+    let bien = Command::new("notify-send").args(["--app-name=loggles", "--icon=system-software-update", que, &como]).status();
+    if bien.is_ok_and(|b| b.success()) {
+        let _ = escribir(&apunte, &version);
+    }
 }
 
 fn lista_de(copias: &mut Copias, cual: &str, lista: Fondos) -> String {
@@ -76,7 +132,7 @@ impl Copias {
     fn traer(&mut self, ruta: &Path) -> std::io::Result<PathBuf> {
         let datos = std::fs::metadata(ruta)?;
         if !datos.is_file() {
-            return Err(Error::new(ErrorKind::InvalidInput, "no es un archivo"));
+            return Err(Error::new(ErrorKind::InvalidInput, t("no es un archivo", "not a file")));
         }
         let huella = sha1_smol::Sha1::from(format!("{}|{:?}|{}", ruta.display(), datos.modified()?, datos.len())).digest().to_string();
         let fin = ruta.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
@@ -159,9 +215,18 @@ fn pantallas_de_ahora() -> Option<String> {
 
 const TECLADO: [&str; 4] = ["kb_layout", "kb_variant", "kb_model", "kb_options"];
 
-/// Los monitores y los ajustes del teclado, ya como los quiere la configuración de Hyprland.
+/// Los monitores y los ajustes del teclado, ya como los quiere la configuración de Hyprland. Los monitores son
+/// del equipo: quien todavía no los tiene apuntados usa los de otro.
 pub fn leer_pantallas() -> (Vec<Monitor>, String) {
-    entender(&std::fs::read_to_string(casa().join("pantallas")).unwrap_or_default())
+    let leer = |c: PathBuf| std::fs::read_to_string(c.join("pantallas")).ok();
+    entender(&leer(casa()).or_else(|| usuarios().iter().find_map(|u| leer(casa_de(u)))).unwrap_or_default())
+}
+
+/// El teclado de una persona, para ponerlo al elegirla. También dice lo que no usa, para quitar lo de la anterior.
+pub fn teclado_de(usuario: &str) -> Option<String> {
+    let suyo = entender(&std::fs::read_to_string(casa_de(usuario).join("pantallas")).ok()?).1;
+    let nada = TECLADO.map(|c| format!("{c} = \"\"")).join(", ");
+    (!suyo.is_empty()).then(|| format!("hl.config({{ input = {{ {nada} }} }}) hl.config({{ input = {{ {suyo} }} }})"))
 }
 
 /// El archivo es del usuario y esto acaba en un programa de Lua que corre otra cuenta: solo pasa lo que se

@@ -4,8 +4,10 @@
 //! Lo ejecuta un servicio del usuario que empieza con el equipo: lee la lista, espera a que haya una sesión
 //! y, cuando ya se abrió todo, apunta la lista para la próxima vez.
 
+use lockles::idioma::t;
 use lockles::tema::casa;
 use std::collections::{BTreeSet, HashMap};
+use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io::Error;
 use std::os::fd::AsRawFd;
@@ -30,11 +32,11 @@ pub fn todo() -> Result<(), String> {
     if let Ok(texto) = fs::read_to_string(&archivo) {
         let inicio = Instant::now();
         let bytes = leer(&entender(&texto), TOPE.min(memoria_libre() / 2));
-        eprintln!("loggles: {} MB leídos antes de entrar, en {:.1} s", bytes / 1_000_000, inicio.elapsed().as_secs_f32());
+        eprintln!("loggles: {} MB {} {:.1} s", bytes / 1_000_000, t("leídos antes de entrar, en", "read before logging in, in"), inicio.elapsed().as_secs_f32());
     }
     let entrada = loop {
-        if let Some(t) = sesion_abierta() {
-            break t;
+        if let Some((cuando, _)) = sesion_abierta() {
+            break cuando;
         }
         std::thread::sleep(Duration::from_secs(1));
     };
@@ -60,7 +62,7 @@ pub fn todo() -> Result<(), String> {
 
 fn guardar(archivo: &Path, lista: &Lista) -> Result<(), String> {
     if lista.is_empty() {
-        return Err("no se pudo ver qué usa la sesión".into());
+        return Err(t("no se pudo ver qué usa la sesión", "could not see what the session uses").into());
     }
     let temporal = archivo.with_extension("tmp");
     fs::create_dir_all(archivo.parent().unwrap_or(Path::new("/")))
@@ -69,17 +71,17 @@ fn guardar(archivo: &Path, lista: &Lista) -> Result<(), String> {
         .map_err(|e| format!("{}: {e}", archivo.display()))
 }
 
-/// Cuándo apareció el escritorio.
-fn sesion_abierta() -> Option<SystemTime> {
+/// Cuándo apareció el escritorio, y el nombre de su enchufe.
+pub fn sesion_abierta() -> Option<(SystemTime, OsString)> {
     let carpeta = std::env::var_os("XDG_RUNTIME_DIR")?;
     let mut fechas: Vec<_> = fs::read_dir(carpeta)
         .ok()?
         .flatten()
         .filter(|e| e.file_name().to_string_lossy().strip_prefix("wayland-").is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit())))
-        .filter_map(|e| e.metadata().ok()?.modified().ok())
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.file_name())))
         .collect();
     fechas.sort();
-    fechas.first().copied()
+    fechas.into_iter().next()
 }
 
 fn memoria_libre() -> u64 {
