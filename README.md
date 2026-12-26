@@ -13,6 +13,7 @@ fondo, colores y elementos que tu pantalla de bloqueo, más el selector de sesi�
   greetd, se abre GDM.
 - **Para varias personas:** al elegir otra se ven su tema y su fondo, y se pone su teclado. Si solo hay una cuenta, el
   selector no sale.
+- **El fondo sigue al ratón**, si quieres: en `lockles settings`, «Fondo», «También al iniciar sesión». Empieza apagado.
 - Recuerda el último usuario y la sesión de cada uno, y abre el llavero de GNOME.
 - En español o en inglés, según el idioma del sistema, y con cualquier combinación de monitores.
 

@@ -22,6 +22,8 @@ pub fn todo() -> Result<(), String> {
     avisar_si_es_vieja();
     let falla = |que: &'static str| move |e: Error| format!("{que}: {e}");
     let mut opciones = Opciones::leer();
+    // Antes de preparar los fondos: con paralaje miden más.
+    opciones.para_entrar();
     let mut copias = Copias { carpeta: destino.join("fondos"), usadas: Vec::new() };
 
     // ---- fondos
